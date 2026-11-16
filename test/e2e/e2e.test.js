@@ -14,6 +14,10 @@ describe("setup and teardown", function () {
     }
   })
 
+  afterEach(function () {
+    if (this.currentTest.state === 'failed') lib.diagDump(this.currentTest.fullTitle())
+  })
+
   after(async () => {
     // clean up scrapFiles dir
     lib.clearDirectory("test/e2e/scrapFiles")
@@ -1400,7 +1404,7 @@ describe("setup and teardown", function () {
 
   })
 
-  describe("Event Mode, start normal, take down auth service, go offline, bring auth back up and continue.", async function () {
+  describe.only("Event Mode, start normal, take down auth service, go offline, bring auth back up and continue.", async function () {
     this.timeout(120_000)
     let db, auth, api
     let watcher
@@ -1711,7 +1715,7 @@ describe("setup and teardown", function () {
     })
   })
 
-  describe("Start watcher without an API eventually exit", function () {
+  describe.only("Start watcher without an API eventually exit", function () {
 
     this.timeout(120_000)
     let db, auth
@@ -1760,7 +1764,7 @@ describe("setup and teardown", function () {
     })
   })
 
-  describe("Start watcher without an auth service eventually exit", function () {
+  describe.only("Start watcher without an auth service eventually exit", function () {
 
     this.timeout(120_000)
     let db, auth, api

@@ -4,6 +4,7 @@ on:
   push:
     branches:
         - main
+        - 'diag/**'
     paths:
         - "lib/**"
         - "index.js"
@@ -23,7 +24,11 @@ on:
         - "package-lock.json"
 jobs:
   build_test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
     steps:
     - name: Checkout
       uses: actions/checkout@v4
@@ -35,11 +40,25 @@ jobs:
       run: npm ci
     - name: Create .env file
       run: echo -e "WATCHER_COLLECTION=1\nWATCHER_API_BASE=url\nWATCHER_AUTHORITY=auth\nWATCHER_CLIENT_ID=clientId\nWATCHER_CLIENT_SECRET=secret" > .env
+    - name: DIAG environment
+      run: |
+        set +e
+        echo "setup-node: $(which node) $(node -v)"
+        echo "/usr/local/bin/node: $(/usr/local/bin/node -v 2>&1)"; ls -l /usr/local/bin/node
+        echo '--- /etc/hosts'; cat /etc/hosts
+        echo '--- getent'; getent ahosts localhost
+        echo '--- ipv6 sysctl'; sysctl net.ipv6.conf.all.disable_ipv6 net.ipv6.conf.lo.disable_ipv6 net.ipv6.bindv6only
+        echo '--- lo'; ip addr show lo
+        echo '--- docker'; docker version --format '{{.Server.Version}}'; docker info 2>/dev/null | grep -iE 'storage driver|driver-type|firewall|cgroup version'
+        echo '--- listeners'; ss -ltn
+        echo '--- probe (setup-node)'; node test/e2e/diag-probe.mjs
+        echo '--- probe (/usr/local/bin/node)'; /usr/local/bin/node test/e2e/diag-probe.mjs
+        true
     - name: Run tests
       run: npm test
     - name: Upload coverage to github
       uses: actions/upload-artifact@v4
       if: ${{ always() }}
       with:
-        name: coverage
+        name: coverage-${{ matrix.os }}
         path: coverage
